@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <limits.h>
 #include <assert.h>
 
 unsigned int mul7( unsigned int n )
@@ -23,6 +24,25 @@ unsigned int div7__6( unsigned int n )
 	return n;
 }
 
+unsigned char div7__8( unsigned char n )
+{
+	// n / 7 ~= n * (37 / 256)
+	// 37n = (2^5)n + (2^2)n + (2^0)n
+	// 256 ~= 2^8
+	unsigned short q = n;
+	q = (q << 5) + (q << 2) + (q << 0);
+	q = (q >> 8);
+
+	unsigned char t = (q << 3) - q;
+
+	if( t > n )
+	{
+		q -= 1;
+	}
+
+	return q;
+}
+
 unsigned int div7__9( unsigned int n )
 {
 	// n / 7 ~= n * (73 / 511)
@@ -43,31 +63,43 @@ unsigned int div7__32( unsigned int n )
 	//
 	// 4294967296 = 2^32
 
-	unsigned long r = n;
-	r = (r << 29) + (r << 26) + (r << 23) + (r << 20) + (r << 17) +
-	    (r << 14) + (r << 11) + (r << 8) + (r << 5) + (r << 2) + (r << 0);
+	unsigned long q = n;
+	q = (q << 29) + (q << 26) + (q << 23) + (q << 20) + (q << 17) +
+	    (q << 14) + (q << 11) + (q << 8) + (q << 5) + (q << 2) + (q << 0);
 
-	r = r >> 32;
-	return r;
+	q = q >> 32;
+	return q;
 }
 
 int main( int argc, char* argv[] )
 {
 	unsigned int q = argc;
 
+#if 1
 	unsigned int (*div_fxn)( unsigned int n ) = div7__32;
 
-	for( unsigned int i = 7; i <= 100000; i += 7 )
+	for( unsigned int i = 7; i <= 10000000; i += 7 )
 	{
-		unsigned int x = i / 7;
-
 		printf( "%2u / 7 = %3u\n", i-1, div_fxn(i-1) );
-		assert( div_fxn(i-1) == x - 1 );
+		assert( div_fxn(i-1) == ((i - 1)/7) );
 		printf( "%2u / 7 = %3u\n", i, div_fxn(i) );
-		assert( div_fxn(i) == x );
+		assert( div_fxn(i) == (i/7) );
 		printf( "%2u / 7 = %3u\n\n", i+1, div_fxn(i+1) );
-		assert( div_fxn(i+1) == x );
+		assert( div_fxn(i+1) == ((i+1)/7) );
 	}
+#else
+	unsigned char (*div_fxn)( unsigned char n ) = div7__8;
+
+	for( unsigned int i = 1; i < UCHAR_MAX; i++ )
+	{
+		printf( "%2u / 7 = %3u\n", i-1, div_fxn(i-1) );
+		assert( div_fxn(i-1) == ((i - 1)/7) );
+		printf( "%2u / 7 = %3u\n", i, div_fxn(i) );
+		assert( div_fxn(i) == (i/7) );
+		printf( "%2u / 7 = %3u\n\n", i+1, div_fxn(i+1) );
+		assert( div_fxn(i+1) == ((i+1)/7) );
+	}
+#endif
 
 	return 0;
 }
